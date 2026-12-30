@@ -8,7 +8,7 @@ struct GlideReport: Codable, Sendable {
     }
     enum Kind: String, Codable {
         case launch, shortcut, home, move, click, drag, hold, scroll, hotkey, press, text, release
-        case wait, sleep, inspect, confirm, hangup, feedback, unknown
+        case wait, sleep, inspect, confirm, stop, hangup, feedback, unknown
         init(command: String?) {
             guard let command, command.hasPrefix("computer.") else { self = .unknown; return }
             self = Kind(rawValue:String(command.dropFirst(9))) ?? .unknown
@@ -17,6 +17,7 @@ struct GlideReport: Codable, Sendable {
     enum Result: String, Codable {
         case accepted, processed, ended, paused, oldView, frameTimeout, screenChanged, safetyCheck
         case controlChanged, unreadable
+        case approved, refused
         case inputUnavailable, invalidAction, unsupported, deliveryFailed, contextChanged
     }
     enum LinkPath: String, Codable {
@@ -61,6 +62,14 @@ struct GlideReport: Codable, Sendable {
         var pickupMs: Int?
         var serviceMs: Int?
     }
+    // Compteurs seulement : aucun contenu de la mémoire, des demandes ni des apps.
+    var memoryOffered: Bool?
+    var memoryAccepted: Bool?
+    var memoryUpdates: Int?
+    var memoryPages: Int?
+    var memoryUnsaved: Bool?
+    var typedRequests: Int?
+    var appsShared: Int?
     // Never persist event identifiers, free-form messages or server payloads.
     var serviceCode: String?
     var errorReferencesLastReply: Bool?
@@ -234,6 +243,12 @@ struct GlideReport: Codable, Sendable {
             report.firstSoundMs = setup + elapsed
         }
     }
+    func memoryUsed(_ accepted: Bool, offered: Bool) { report.memoryOffered = offered; report.memoryAccepted = accepted }
+    func memory(updates: Int, pages: Int, unsaved: Bool) {
+        report.memoryUpdates = updates; report.memoryPages = pages; report.memoryUnsaved = unsaved
+    }
+    func typedRequest() { report.typedRequests = (report.typedRequests ?? 0) + 1 }
+    func apps(_ count: Int) { report.appsShared = count }
     func interruption() { report.interruptions += 1; save() }
     func sharing(_ on: Bool) {
         if on { sharingSince = elapsed }

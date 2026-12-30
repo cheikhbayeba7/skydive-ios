@@ -1,4 +1,5 @@
 import ActivityKit
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -23,45 +24,76 @@ private struct Badge: View {
     }
 }
 
+/// Ces boutons agissent sans ouvrir Skydive : le message reste à l'écran.
+private struct ApprovalActions: View {
+    let request: ApprovalRequest
+    var body: some View {
+        VStack(alignment:.leading,spacing:6) {
+            Text(verbatim:request.text)
+                .font(.footnote).lineLimit(3).privacySensitive()
+                .fixedSize(horizontal:false,vertical:true)
+                .frame(maxWidth:.infinity,alignment:.leading)
+            HStack(spacing:10) {
+                Button(intent:ApprovalIntent(request:request.id,approved:false)) {
+                    Text(tr("Cancel")).frame(maxWidth:.infinity)
+                }.tint(.gray)
+                Button(intent:ApprovalIntent(request:request.id,approved:true)) {
+                    Text(tr("Approve")).frame(maxWidth:.infinity)
+                }.tint(.blue)
+            }
+            .font(.subheadline.weight(.semibold)).buttonStyle(.borderedProminent)
+        }
+    }
+}
+
 @main struct SkydiveWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for:SkydiveAttributes.self) { context in
+            if let request = context.state.approval {
+                VStack(alignment:.leading,spacing:4) {
+                    Text(tr(context.state.title)).font(.headline)
+                    ApprovalActions(request:request)
+                }.padding(14)
+            } else {
             HStack(spacing:14) {
                 Badge(size:48,turns:context.state.turns)
                 VStack(alignment:.leading,spacing:3) {
                     HStack(spacing:6) {
                         Text("Skydive").font(.headline)
                         if let note = context.state.feedbackNote, note.needsAlert {
-                            Text(context.state.title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                            Text(tr(context.state.title)).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                         }
                     }
                     if let issue = context.state.issue {
-                        Text(issue.title).font(.subheadline).foregroundStyle(.secondary)
+                        Text(tr(issue.title)).font(.subheadline).foregroundStyle(.secondary)
                     } else if let note = context.state.feedbackNote, note.needsAlert {
                         Text(verbatim:note.text).font(.subheadline).lineLimit(3).privacySensitive()
                     } else {
-                        Text(context.state.sharingActive ? "Sharing screen and microphone" : context.state.title)
+                        Text(tr(context.state.sharingActive ? (context.state.voiceOff ? "Sharing screen" : "Sharing screen and microphone") : context.state.title))
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
                 Spacer()
                 Image(systemName:"chevron.right").foregroundStyle(.secondary)
             }.padding(18)
+            }
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) { Badge(size:40,turns:context.state.turns) }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(spacing:3) {
                         Text("Skydive").font(.headline)
-                        Text(context.state.title).font(.caption).foregroundStyle(.secondary)
+                        Text(tr(context.state.title)).font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment:.leading,spacing:4) {
-                        if let issue = context.state.issue {
-                            Text(issue.hint).font(.caption).foregroundStyle(.secondary)
+                        if let request = context.state.approval {
+                            ApprovalActions(request:request)
+                        } else if let issue = context.state.issue {
+                            Text(tr(issue.hint)).font(.caption).foregroundStyle(.secondary)
                         }
-                        if case .feedback(let note) = context.state.phase {
+                        if context.state.approval == nil, case .feedback(let note) = context.state.phase {
                             Text(verbatim:note.text)
                                 .font(.subheadline).lineLimit(5).privacySensitive()
                                 .fixedSize(horizontal:false,vertical:true)
@@ -73,9 +105,12 @@ private struct Badge: View {
             } compactLeading: {
                 Badge(size:22,turns:context.state.turns)
             } compactTrailing: {
-                if context.state.issue != nil {
+                if context.state.approval != nil {
+                    Image(systemName:"hand.raised.fill").foregroundStyle(.orange)
+                        .accessibilityLabel(tr(context.state.title))
+                } else if context.state.issue != nil {
                     Image(systemName:"exclamationmark.circle").foregroundStyle(.orange)
-                        .accessibilityLabel(context.state.title)
+                        .accessibilityLabel(tr(context.state.title))
                 } else if let note = context.state.feedbackNote, note.needsAlert {
                     HStack(spacing:3) {
                         if note.kind == .done {
@@ -91,6 +126,8 @@ private struct Badge: View {
                             .privacySensitive()
                     }
                     .accessibilityLabel(note.text)
+                } else if context.state.sharingActive && context.state.voiceOff {
+                    Image(systemName:"keyboard").font(.caption2)
                 } else if context.state.sharingActive {
                     VoiceBars(levels:context.state.levels)
                 } else if context.state.phase == .ready {

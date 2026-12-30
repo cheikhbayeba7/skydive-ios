@@ -6,7 +6,10 @@ struct SkydiveAttributes: ActivityAttributes {
         var levels = [Int](repeating:0,count:5)
         var turns = 0
         var issue: ControlIssue?
-        var title: String { issue?.title ?? phase.title }
+        var voiceOff = false
+        /// Demande d'accord en cours : elle passe avant tout le reste.
+        var approval: ApprovalRequest?
+        var title: String { approval != nil ? "Confirmation needed" : issue?.title ?? (voiceOff && phase == .sharing ? "Microphone off" : phase.title) }
         var sharingActive: Bool { phase.sharingActive }
         var feedbackNote: SessionNote? {
             if case .feedback(let note) = phase { return note }

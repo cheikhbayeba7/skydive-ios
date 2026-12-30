@@ -18,12 +18,36 @@ trait RsdService {
 mod core_device {
     use super::*;
     pub struct AppServiceClient;
+    pub struct ListedApp {
+        pub name: String,
+        pub is_hidden: bool,
+        pub is_internal: bool,
+        pub is_app_clip: bool,
+        pub is_first_party: bool,
+    }
     impl RsdService for AppServiceClient {
         fn rsd_service_name() -> String {
             "appservice".into()
         }
     }
     impl AppServiceClient {
+        pub async fn list_apps(
+            &mut self,
+            _: bool,
+            _: bool,
+            _: bool,
+            _: bool,
+            _: bool,
+        ) -> Result<Vec<ListedApp>, ()> {
+            let app = |name: &str, is_hidden, is_first_party| ListedApp {
+                name: name.into(),
+                is_hidden,
+                is_internal: false,
+                is_app_clip: false,
+                is_first_party,
+            };
+            Ok(vec![app("Notes", false, true), app("Secret", true, false), app("Spotify", false, false)])
+        }
         pub async fn connect_rsd(
             _: &mut tcp::handle::AdapterHandle,
             _: &mut RsdHandshake,
@@ -73,6 +97,19 @@ async fn connection_reuse_and_timeout() {
         );
     }
     assert_eq!(REQUESTS.load(SeqCst), 4);
+    assert_eq!(CONNECTIONS.load(SeqCst), 2);
+    // The listing shares the connection and leaves out hidden apps.
+    let id = skydive_apps_begin();
+    let mut bytes = [0u8; 256];
+    assert_eq!(unsafe { skydive_apps_take(id, bytes.as_mut_ptr(), bytes.len()) }, 0);
+    for _ in 0..4 {
+        tokio::task::yield_now().await;
+    }
+    let count = unsafe { skydive_apps_take(id, bytes.as_mut_ptr(), bytes.len()) };
+    assert!(count > 0);
+    let names = std::str::from_utf8(&bytes[..count as usize]).unwrap();
+    assert!(names.contains("Notes") && names.contains("Spotify") && !names.contains("Secret"));
+    assert_eq!(unsafe { skydive_apps_take(id, bytes.as_mut_ptr(), bytes.len()) }, -1);
     assert_eq!(CONNECTIONS.load(SeqCst), 2);
     worker.abort();
     let _ = worker.await;

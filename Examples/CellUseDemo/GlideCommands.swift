@@ -85,6 +85,38 @@ struct GlideCursor {
         return action
     }
 
+    static let pasteLimit = 4000
+
+    /// Text to paste. Hardware keys follow the selected keyboard, so on a French
+    /// or Arabic one they would enter different characters.
+    static func pastedText(_ command: [String:Any]) -> String? {
+        let key = command["type"] as? String == "computer.press"
+        guard key || command["type"] as? String == "computer.text", !QuickLaunch.reserved(command),
+              (command["modifiers"] as? [Any] ?? []).isEmpty,
+              let raw = command[key ? "character" : "text"] as? String, !key || (raw.count == 1 && raw != "\n") else { return nil }
+        let text = raw.replacingOccurrences(of:"\r\n",with:"\n")
+        guard (1...pasteLimit).contains(text.count),
+              text.unicodeScalars.allSatisfy({ $0 == "\n" || $0 == "\t" || $0.properties.generalCategory != .control })
+        else { return nil }
+        return text
+    }
+
+    static let deleteLimit = 10
+
+    /// Number of Backspace presses requested. Larger counts are rejected, not
+    /// shortened, so the assistant never believes more text was removed.
+    static func deletedCharacters(_ command: [String:Any]) -> Int? {
+        guard command["type"] as? String == "computer.press",
+              command["modifiers"] == nil || (command["modifiers"] as? [Any])?.isEmpty == true else { return nil }
+        let keys = command["keys"] as? [String]
+        guard command["keys"] == nil || keys?.count == 1 else { return nil }
+        let names = [command["key"] as? String,keys?.first,command["character"] as? String].compactMap { $0?.lowercased() }
+        guard names.count == 1, ["backspace","delete","\u{8}","\u{7F}"].contains(names[0]) else { return nil }
+        let count = command["count"] == nil ? 1 : command["count"] as? Int
+        guard let count, (1...deleteLimit).contains(count) else { return nil }
+        return count
+    }
+
     mutating func decode(_ command: [String:Any]) throws -> PhoneAction? {
         let invalid = GlideError("Unsupported control request")
         func axis(_ value: Any?, _ previous: Double?, _ limit: Int) throws -> Double? {
@@ -224,6 +256,19 @@ struct NavigationFeedback {
         case "computer.inspect", "computer.sleep", "computer.wait": return true
         default: return pending == nil && arrival >= publishedAt
         }
+    }
+}
+
+// A repeated or misheard request must not be able to erase a whole note.
+struct DeleteBudget {
+    static let limit = 30, window = 60.0
+    private var spent: [(at: Double,count: Int)] = []
+
+    mutating func spend(_ count: Int, at time: Double) -> Bool {
+        spent.removeAll { time - $0.at >= Self.window }
+        guard count > 0, spent.reduce(count,{ $0 + $1.count }) <= Self.limit else { return false }
+        spent.append((time,count))
+        return true
     }
 }
 

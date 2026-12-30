@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "Partage votre voix avec OpenAI pendant une session en direct.";
+"NSLocalNetworkUsageDescription" = "Skydive utilise le réseau local pour trouver cet iPhone et s’y jumeler, afin que vous puissiez le contrôler à la voix.";

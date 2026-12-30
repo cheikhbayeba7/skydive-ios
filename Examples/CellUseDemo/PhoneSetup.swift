@@ -15,6 +15,7 @@ struct PhoneSetup: View {
     @State private var openSettings = false
     @State private var retryPair = false
     @State private var tools = false
+    @State private var tunnelFile: URL?
 
     enum Stage {
         case welcome, starting, pair, pairing, choose, finding, ready, failed
@@ -78,10 +79,10 @@ struct PhoneSetup: View {
                     .background(LinearGradient(colors:[.cyan,.blue,.indigo],startPoint:.topLeading,endPoint:.bottomTrailing),in:Circle())
                     .shadow(color:.blue.opacity(0.2),radius:14,y:7).accessibilityHidden(true)
                 VStack(spacing:10) {
-                    Text(title).font(.title.bold()).tracking(-0.6).accessibilityAddTraits(.isHeader)
-                    Text(detail).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                    Text(tr(title)).font(.title.bold()).tracking(-0.6).accessibilityAddTraits(.isHeader)
+                    Text(tr(detail)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
                 }.multilineTextAlignment(.center)
-                if busy && !(stage == .pairing && model.pairingCode != nil) { ProgressView().accessibilityLabel(title) }
+                if busy && !(stage == .pairing && model.pairingCode != nil) { ProgressView().accessibilityLabel(tr(title)) }
                 instructions
             }.padding(.horizontal,24).padding(.vertical,20).frame(maxWidth:.infinity)
         }
@@ -118,6 +119,7 @@ struct PhoneSetup: View {
         }
         .interactiveDismissDisabled(busy)
         .onAppear {
+            tunnelFile = try? model.localConnection.exportConfiguration()
             if model.phoneReady { stage = .ready }
             else if model.localConnection.status == .connected && model.initialized && !model.hasSession {
                 if model.devices.isEmpty { stage = .pair }
@@ -144,8 +146,9 @@ struct PhoneSetup: View {
         case .welcome, .starting:
             VStack(spacing:18) {
                 item("network","Local network","Tap Allow so Skydive can find this iPhone.")
-                item("shield","VPN configuration","Tap Allow to connect Skydive to this phone. This can replace another active VPN. Your regular internet traffic stays outside Skydive.")
+                item("shield","WireGuard","Install WireGuard from the App Store. Tap Export to WireGuard below, add the tunnel, turn it on, then come back. This replaces any other active VPN. Your regular internet traffic stays outside it.")
             }.card()
+            exportButton
         case .pair, .pairing:
             if let code = model.pairingCode, stage == .pairing {
                 Text(code).font(.system(size:40,weight:.bold,design:.monospaced))
@@ -177,7 +180,15 @@ struct PhoneSetup: View {
                 item("checkmark.circle.fill","Screen connected","Skydive can see this iPhone locally.")
                 item("hand.tap.fill","Touch controls ready","Return to Skydive during a live session to stop it.")
             }.card()
+        case .failed: exportButton
         default: EmptyView()
+        }
+    }
+
+    @ViewBuilder private var exportButton: some View {
+        if let tunnelFile {
+            ShareLink(item:tunnelFile) { Label("Export to WireGuard",systemImage:"square.and.arrow.up") }
+                .buttonStyle(.bordered)
         }
     }
 
@@ -185,8 +196,8 @@ struct PhoneSetup: View {
         HStack(alignment:.top,spacing:12) {
             Image(systemName:icon).font(.title3).foregroundStyle(.blue).frame(width:26)
             VStack(alignment:.leading,spacing:4) {
-                Text(name).font(.headline)
-                Text(body).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                Text(tr(name)).font(.headline)
+                Text(tr(body)).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             }
         }.frame(maxWidth:.infinity,alignment:.leading)
     }
@@ -205,7 +216,7 @@ struct PhoneSetup: View {
 
     private func primary(_ text:String, action:@escaping ()->Void) -> some View {
         Button(action:action) {
-            Text(text).font(.headline).frame(maxWidth:.infinity,minHeight:56)
+            Text(tr(text)).font(.headline).frame(maxWidth:.infinity,minHeight:56)
                 .foregroundStyle(.white).background(Color(red:0.14,green:0.35,blue:0.88),in:RoundedRectangle(cornerRadius:20))
         }.disabled(model.closing)
     }
@@ -226,7 +237,7 @@ struct PhoneSetup: View {
             guard !Task.isCancelled else { return }
             do { try await model.localConnection.connect(displayName:"Skydive") }
             catch {
-                if !Task.isCancelled { fail("Allow Skydive to add a VPN configuration. If another VPN is active, pause it first.") }
+                if !Task.isCancelled { fail("Turn on the Skydive tunnel in WireGuard, then come back. If you haven’t added it yet, use Export to WireGuard first.") }
                 return
             }
             guard !Task.isCancelled else { return }

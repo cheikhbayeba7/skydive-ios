@@ -11,6 +11,27 @@
 
 <br>
 
+## Version française
+
+Cette copie de [JuanQuenga/skydive-ios](https://github.com/JuanQuenga/skydive-ios) permet de parler ou d’écrire à Skydive pour piloter un iPhone sous iOS 27. Elle ajoute :
+
+- **Interface en français**, selon la langue de l’iPhone.
+- **WireGuard au lieu de l’extension VPN intégrée**, pour signer l’app avec un compte Apple gratuit. Voir [le guide WireGuard](Docs/wireguard.md).
+- **Demandes écrites** pendant une session, avec un bouton pour couper le micro.
+- **Mémoire entre les sessions**, gardée 30 jours sur l’iPhone, séparée par compte ChatGPT et effaçable dans **Réglages → Mémoire et préférences**.
+- **Instructions personnelles** et noms des apps installées, avec un interrupteur pour ne pas les partager.
+- **Saisie des accents, des emojis et des longs textes**, et touche Effacer limitée à quelques caractères.
+- **Accord avant l’envoi d’un message**, avec **Confirmer** et **Annuler** dans l’île dynamique. Sans réponse, rien n’est confirmé.
+
+> [!WARNING]
+> **Projet expérimental et non officiel**, sans lien avec OpenAI ni Apple. Pendant une session, l’écran et le micro sont envoyés à OpenAI. La mémoire et les noms d’apps le sont aussi, sauf si vous les désactivez. La mémoire peut contenir du texte vu à l’écran ou dicté.
+>
+> La demande d’accord dépend de l’assistant : s’il ne la déclenche pas, l’app ne reconnaît pas seule un bouton « Envoyer ». L’envoi d’un vrai message n’a pas encore été testé. Surveillez les actions et évitez les achats, les mots de passe et les suppressions.
+
+La suite de cette page reprend la documentation d’origine, en anglais, adaptée à cette version.
+
+---
+
 > **“Open Spotify and go to Your Library.”**<br>
 > **“Keep the music playing and open Calculator.”**
 
@@ -25,7 +46,7 @@ Skydive lets you talk to your iPhone across apps. It shares the screen and micro
 | | On your iPhone |
 |:--:|:--|
 | **01** | **Connect ChatGPT.** Approve sign-in on OpenAI’s page. The app saves your session in the iPhone Keychain. |
-| **02** | **Set up phone control.** Keep Wi-Fi on and your phone upright. Allow Local Network access and the local VPN. If prompted, follow the pairing instructions below. |
+| **02** | **Set up phone control.** Keep Wi-Fi on and your phone upright. Allow Local Network access and turn on the Skydive tunnel in [WireGuard](Docs/wireguard.md). If prompted, follow the pairing instructions below. |
 | **03** | **Start session.** Confirm sharing and allow the microphone. Wait for **Listening**, then say *“Open Calculator and tap seven.”* |
 | **04** | **Check the result.** Tap the Live Activity to return to Skydive. Choose **Pause** to take a break or **Stop session** to finish. |
 
@@ -41,20 +62,20 @@ Return to Skydive and tap **Done** when the screen and touch checks finish. Futu
 <details>
 <summary><strong>Using Tailscale or another VPN?</strong></summary>
 
-Skydive’s [embedded tunnel](Docs/embedded-tunnel.md) routes phone-control traffic back to the iPhone. Activating it can disconnect another VPN, including Tailscale. Stopping voice control leaves the tunnel available for the next session.
+The Skydive tunnel in the [WireGuard app](Docs/wireguard.md) routes phone-control traffic back to the iPhone. Turning it on disconnects another VPN, including Tailscale. Stopping voice control leaves the tunnel on for the next session.
 
-To turn it off, open **Settings → Phone control → … → Disconnect** in Skydive. Reconnect your usual VPN if needed.
+To turn it off, open WireGuard and switch off the Skydive tunnel. Reconnect your usual VPN if needed.
 
 </details>
 
 ## Build for iPhone
 
-Use a **physical iPhone running iOS 27** with Developer Mode enabled. On the Mac, select Xcode 27, prepare the phone in Xcode, and use an Apple development team that supports the Network Extensions capability.
+Use a **physical iPhone running iOS 27** with Developer Mode enabled. On the Mac, select Xcode 27, prepare the phone in Xcode, and use any Apple development team. A free account works, but its signature expires after seven days.
 
 Install Git, Python 3, XcodeGen, ripgrep and Rust via rustup. Ensure both `cargo` and `rustup` are on your path.
 
 ```sh
-git clone https://github.com/JuanQuenga/skydive-ios.git
+git clone https://github.com/cheikhbayeba7/skydive-ios.git
 cd skydive-ios
 cp Config/Local.xcconfig.example Config/Local.xcconfig
 ```
@@ -87,7 +108,7 @@ For a fixed alarm routine, create a shortcut called **Skydive Alarms** in Apple 
 > **Start session** shares your microphone and entire screen, including visible notifications. After the first confirmation, sharing starts with one tap. Returning to the app keeps sharing active until you pause or stop.
 
 - **Your controls** · Use **Settings → Ask before sharing next time** to restore the confirmation. Sign out in Settings to remove the saved ChatGPT session.
-- **Your data** · The local report records timings, command categories and outcomes. It excludes screenshots, audio, transcripts, typed text and coordinates. Skydive keeps the latest 20 reports on this iPhone, including start dates and build numbers. Use **Settings → Usage & history → Delete history** to clear them.
+- **Your data** · The local report records timings, command categories and outcomes. It excludes screenshots, audio, transcripts, typed text and coordinates. Session memory is stored separately and can contain what you asked and what appeared on screen. Skydive keeps the latest 20 reports on this iPhone, including start dates and build numbers. Use **Settings → Usage & history → Delete history** to clear them.
 - **Your usage** · **Settings → Usage & history** shows available account limits and estimates the change during a session. Rounding, delayed updates and other activity can affect the estimate.
 - **Your safety** · A delivered tap can still hit the wrong target. Supervise actions, silence sensitive notifications and pause before opening private screens. Avoid purchases, passwords and destructive actions.
 
@@ -135,7 +156,7 @@ Use **Settings → Test microphone** to check sound locally without starting a s
 
 ```sh
 set -e
-for check in audio live reconnect login diagnostics renderer glass; do
+for check in audio live reconnect login diagnostics renderer glass memory approval; do
   bash "Scripts/test-${check}.sh"
 done
 ```

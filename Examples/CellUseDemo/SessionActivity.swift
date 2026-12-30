@@ -6,6 +6,7 @@ import Foundation
     private var state = SkydiveAttributes.ContentState()
     private var dispatch = IslandDispatchState()
     private var sessionActive = false
+    private var voiceOff = false
     private weak var trackedAudio: SkydiveAudio?
     private var waveform: Task<Void, Never>?
     private var stateObserver: Task<Void, Never>?
@@ -29,13 +30,13 @@ import Foundation
     }
 
     private static func alertConfiguration(for note: SessionNote, hidden: Bool) -> AlertConfiguration {
-        let title = alertTitle(for: note.kind, hidden: hidden)
-        let body = hidden ? "Open Skydive to read the reply." : note.text
+        let title = tr(alertTitle(for: note.kind, hidden: hidden))
+        let body = hidden ? tr("Open Skydive to read the reply.") : note.text
         return AlertConfiguration(title: "\(title)", body: "\(body)", sound: .default)
     }
 
     private static func relevanceScore(for state: SkydiveAttributes.ContentState) -> Double {
-        if state.feedbackNote?.needsAlert == true { return 100 }
+        if state.approval != nil || state.feedbackNote?.needsAlert == true { return 100 }
         if state.issue != nil { return 80 }
         return state.sharingActive ? 60 : 20
     }
@@ -59,6 +60,7 @@ import Foundation
         if Self.isLive(current) { return }
         detachDeadActivity()
         state = .init()
+        state.voiceOff = voiceOff
         dispatch.clearAlertState()
         if !requestActivity() {
             scheduleStartRetry()
@@ -157,6 +159,15 @@ import Foundation
         publish()
     }
 
+    /// Micro coupé : l'île dynamique ne doit plus dire que Skydive écoute.
+    func setVoiceOff(_ value: Bool) {
+        guard state.voiceOff != value else { return }
+        voiceOff = value
+        state.voiceOff = value
+        state.levels = Array(repeating: 0, count: 5)
+        publish()
+    }
+
     func setIssue(_ issue: ControlIssue?) {
         guard state.issue != issue else { return }
         state.issue = issue
@@ -186,6 +197,22 @@ import Foundation
         return true
     }
 
+    /// Faux si l'île dynamique n'est pas disponible : l'accord est alors impossible.
+    func requestApproval(_ request: ApprovalRequest, hidden: Bool) -> Bool {
+        if !Self.isLive(current) { ensureActive() }
+        guard Self.isLive(current),
+              let note = SessionNote(.help,request.text.isEmpty || hidden ? tr("Check the screen before you confirm.") : request.text) else { return false }
+        state.approval = ApprovalRequest(id:request.id,command:["action":note.text])
+        guard requestReply(note) else { state.approval = nil; return false }
+        return true
+    }
+
+    func finishApproval(ready: Bool) {
+        guard state.approval != nil else { return }
+        state.approval = nil
+        if state.sharingActive { update(ready ? .sharing : .ready) } else { publish() }
+    }
+
     func follow(_ audio: SkydiveAudio) {
         trackedAudio = audio
         waveform?.cancel()
@@ -197,7 +224,7 @@ import Foundation
                 do { try await Task.sleep(for: .milliseconds(40), tolerance: .milliseconds(5), clock: .continuous) } catch { return }
                 guard !Task.isCancelled, let self, let audio, Self.isLive(self.current) else { return }
                 let now = ProcessInfo.processInfo.systemUptime
-                guard self.dispatch.canPublishWaveform(
+                guard !self.state.voiceOff, self.dispatch.canPublishWaveform(
                     now: now,
                     feedback: self.state.feedbackNote,
                     sharingActive: self.state.sharingActive
@@ -252,7 +279,11 @@ import Foundation
                     }
                     sent = replyState
                     score = 100
-                    alert = Self.alertConfiguration(for: nextReply.note, hidden: nextReply.hidden)
+                    if sent.approval != nil {
+                        alert = AlertConfiguration(title: "\(tr("Confirmation needed"))", body: "\(nextReply.note.text)", sound: .default)
+                    } else {
+                        alert = Self.alertConfiguration(for: nextReply.note, hidden: nextReply.hidden)
+                    }
                 } else {
                     sent = self.state
                     score = Self.relevanceScore(for: sent)

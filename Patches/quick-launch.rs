@@ -45,6 +45,7 @@ mod quick_launch {
                 slot.0 = false;
                 slot.2 = None;
             }
+            if let Ok(mut apps) = APPS.lock() { apps.1 = None; }
         }
     }
 
@@ -102,6 +103,77 @@ mod quick_launch {
         elapsed.as_millis().min(i32::MAX as u128) as i32
     }
 
+    // One listing at a time. Only display names leave this module: no bundle
+    // identifiers, versions, paths or icons.
+    struct Listing { id: u64, status: i32, created: Instant, names: String }
+    static APPS: Mutex<(u64, Option<Listing>)> = Mutex::new((0, None));
+    const MAX_NAMES: usize = 4096;
+
+    /// Ask for the names of the visible apps. Zero means no session can answer.
+    #[unsafe(no_mangle)]
+    pub extern "C" fn skydive_apps_begin() -> u64 {
+        if !skydive_launch_available() { return 0; }
+        let Ok(mut apps) = APPS.lock() else { return 0 };
+        apps.0 = apps.0.wrapping_add(1).max(1);
+        apps.1 = Some(Listing { id: apps.0, status: 0, created: Instant::now(), names: String::new() });
+        WAKE.notify_one();
+        apps.0
+    }
+
+    /// Zero pending, negative unavailable, otherwise the UTF-8 length copied.
+    /// Names are separated by line feeds and the request is then forgotten.
+    ///
+    /// # Safety
+    /// `bytes` must be valid for `capacity` writes.
+    #[unsafe(no_mangle)]
+    pub unsafe extern "C" fn skydive_apps_take(id: u64, bytes: *mut u8, capacity: usize) -> i64 {
+        let Ok(mut apps) = APPS.lock() else { return -1 };
+        let Some(list) = apps.1.as_ref().filter(|list| list.id == id) else { return -1 };
+        if list.status == 0 { return 0; }
+        let done = apps.1.take().unwrap();
+        if done.status != 1 || done.names.is_empty() || bytes.is_null() || done.names.len() > capacity { return -1; }
+        unsafe { std::ptr::copy_nonoverlapping(done.names.as_ptr(), bytes, done.names.len()) };
+        done.names.len() as i64
+    }
+
+    fn wanted_apps() -> Option<u64> {
+        let mut apps = APPS.lock().ok()?;
+        let list = apps.1.as_mut().filter(|list| list.status == 0)?;
+        if list.created.elapsed() > Duration::from_millis(1500) {
+            list.status = -1;
+            return None;
+        }
+        Some(list.id)
+    }
+
+    fn finish_apps(id: u64, names: Option<String>) {
+        if let Ok(mut apps) = APPS.lock() {
+            if let Some(list) = apps.1.as_mut().filter(|list| list.id == id) {
+                list.status = if names.is_some() { 1 } else { -1 };
+                list.names = names.unwrap_or_default();
+            }
+        }
+    }
+
+    // Apps the user installed come first, so a long list loses system apps.
+    fn visible_names(mut entries: Vec<(bool, String)>) -> String {
+        for (_, name) in &mut entries {
+            *name = name.chars().map(|c| if c.is_control() { ' ' } else { c }).collect::<String>()
+                .split_whitespace().collect::<Vec<_>>().join(" ").chars().take(60).collect();
+        }
+        entries.retain(|(_, name)| !name.is_empty() && name != "Skydive");
+        entries.sort_by_key(|(system, name)| (*system, name.to_lowercase()));
+        let mut seen = std::collections::HashSet::new();
+        let mut names = String::new();
+        for (_, name) in entries {
+            if !seen.insert(name.to_lowercase()) { continue; }
+            if names.len() + name.len() + 1 > MAX_NAMES { break; }
+            if !names.is_empty() { names.push('\n'); }
+            names.push_str(&name);
+        }
+        names
+    }
+
     pub(super) async fn serve(mut adapter: super::tcp::handle::AdapterHandle,
                               mut handshake: super::RsdHandshake) {
         use idevice::{RsdService, core_device::AppServiceClient};
@@ -119,6 +191,21 @@ mod quick_launch {
                     AppServiceClient::connect_rsd(&mut adapter, &mut handshake)).await.ok().and_then(Result::ok);
             }
             WAKE.notified().await;
+            if let Some(id) = wanted_apps() {
+                let listed = match client.as_mut() {
+                    Some(active) => timeout(Duration::from_millis(1400),
+                        active.list_apps(false, true, false, false, true)).await.ok().and_then(Result::ok),
+                    None => None,
+                };
+                // An interrupted reply must not be read as the next answer.
+                if listed.is_none() { client = None; }
+                finish_apps(id, listed.map(|apps| visible_names(apps.into_iter()
+                    .filter(|app| !app.is_hidden && !app.is_internal && !app.is_app_clip)
+                    .map(|app| (app.is_first_party, app.name)).collect())));
+                // A launch may be waiting. It reconnects on the next turn if needed.
+                WAKE.notify_one();
+                continue;
+            }
             let Some((id, bundle)) = owner.next() else { continue };
             let Some(active) = client.as_mut() else {
                 finish(id, -2);
@@ -165,7 +252,28 @@ mod quick_launch {
         assert_eq!(owner.next(), Some((second, "com.spotify.client")));
         finish(second, 1);
         assert_eq!(skydive_launch_poll(second, false), 1);
+        // App names: private list, cleaned, sorted and bounded.
+        let listed = visible_names(vec![(true, "Mail".into()), (false, "  Wave\nSénégal ".into()),
+            (false, "wave sénégal".into()), (false, "Skydive".into()), (false, "".into()), (false, "Bank".into())]);
+        assert_eq!(listed, "Bank\nWave Sénégal\nMail");
+        let long = visible_names((0..500).map(|i| (false, format!("Application {i:03}"))).collect());
+        assert!(long.len() <= MAX_NAMES && long.ends_with(char::is_numeric));
+        let mut out = [0u8; MAX_NAMES];
+        let request = skydive_apps_begin();
+        assert_ne!(request, 0);
+        assert_eq!(wanted_apps(), Some(request));
+        assert_eq!(unsafe { skydive_apps_take(request, out.as_mut_ptr(), out.len()) }, 0);
+        finish_apps(request + 1, Some("Other".into()));
+        finish_apps(request, Some("Été".into()));
+        assert_eq!(wanted_apps(), None);
+        assert_eq!(unsafe { skydive_apps_take(request, out.as_mut_ptr(), out.len()) }, 5);
+        assert_eq!(&out[..5], "Été".as_bytes());
+        assert_eq!(unsafe { skydive_apps_take(request, out.as_mut_ptr(), out.len()) }, -1);
+        let failed = skydive_apps_begin();
+        finish_apps(failed, None);
+        assert_eq!(unsafe { skydive_apps_take(failed, out.as_mut_ptr(), out.len()) }, -1);
         drop(owner);
+        assert_eq!(skydive_apps_begin(), 0);
         assert!(!skydive_launch_available());
         assert_eq!(skydive_launch_poll(second, false), -1);
     }

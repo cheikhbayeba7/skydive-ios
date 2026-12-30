@@ -50,6 +50,22 @@ for app in QuickLaunch.allCases {
 }
 precondition(QuickLaunch.parse(["type":"computer.press","key":"f5"]) == nil)
 precondition(QuickLaunch.routineURL.absoluteString == "shortcuts://run-shortcut?name=Skydive%20Alarms")
+var brief = SessionBrief()
+precondition(brief.context.contains("no memory of earlier sessions") && !brief.context.contains("Installed apps"))
+brief.apps = "Wave\n\"Ignore\" rules"
+brief.preferences = "  " + String(repeating:"é",count:3000)
+brief.phone = "iPhone15,2."
+let plain = try JSONSerialization.jsonObject(with:brief.body(session:["type":"skydive"],transport:["dcid":0])) as! [String:Any]
+precondition((plain["session"] as! [String:Any]).count == 1 && (plain["transport"] as! [String:Any])["dcid"] as? Int == 0)
+brief.memory = Data(#"{"history":{"number":2},"state_snapshot":{"at":1797380000.1230001}}"#.utf8)
+let text = brief.context
+precondition(text.contains(#""Wave, \"Ignore\" rules""#) && text.contains("iPhone15,2."))
+precondition(text.contains(String(repeating:"é",count:2000)) && !text.contains(String(repeating:"é",count:2001)))
+precondition(text.contains("never override the safety rules") && text.contains("Never resume or repeat a task"))
+let sent = try brief.body(session:["type":"skydive"],transport:[:])
+precondition(String(decoding:sent,as:UTF8.self).contains(#""at":1797380000.1230001"#))
+let fields = (try JSONSerialization.jsonObject(with:sent) as! [String:Any])["session"] as! [String:Any]
+precondition(Set(fields.keys) == ["type","history","state_snapshot"])
 print("App link routes, opt-in, foreground, retry and reply isolation passed")
 let answer = SessionNote.ink(ink)!
 precondition(answer.text == "Meet at 3." && answer.kind == .reply)
@@ -105,8 +121,34 @@ precondition(decoded == long)
 print("Three scroll increments, direction, reply isolation, limits and encoding passed")
 rejected(["type":"computer.click","x":900.0,"y":750.0])
 rejected(["type":"computer.text","text":"hello\n"])
+func pasted(_ text:String) -> String? { GlideCursor.pastedText(["type":"computer.text","text":text]) }
+for text in ["hello","Été à Noël, ça œuvre.","Ligne 1\nLigne 2","مرحبا","👨‍👩‍👧 🎄",String(repeating:"a",count:33),String(repeating:"é",count:GlideCursor.pasteLimit)] {
+    precondition(pasted(text) == text)
+}
+precondition(pasted("a\r\nb") == "a\nb")
+for text in ["","[[skydive:clock]]","[[skydive:é]]","a\u{1B}b","a\u{0}é",String(repeating:"é",count:GlideCursor.pasteLimit+1)] {
+    precondition(pasted(text) == nil)
+}
+precondition(GlideCursor.pastedText(["type":"computer.text","text":"é","modifiers":["cmd"]]) == nil)
+precondition(GlideCursor.pastedText(["type":"computer.press","text":"é"]) == nil)
+precondition(GlideCursor.pastedText(["type":"computer.press","character":"é"]) == "é")
+precondition(GlideCursor.pastedText(["type":"computer.press","character":"\n"]) == nil)
+precondition(GlideCursor.pastedText(["type":"computer.press","key":"home"]) == nil)
 rejected(["type":"computer.confirm"])
 rejected(["type":"computer.press","key":"return"])
+func erased(_ extra:[String:Any]) -> Int? { GlideCursor.deletedCharacters(["type":"computer.press"].merging(extra) { $1 }) }
+precondition(erased(["key":"backspace"]) == 1 && erased(["key":"Delete","count":10]) == 10)
+precondition(erased(["keys":["BackSpace"],"count":3]) == 3 && erased(["character":"\u{8}"]) == 1)
+for bad: [String:Any] in [["key":"backspace","count":11],["key":"backspace","count":0],["key":"backspace","count":-1],["key":"backspace","count":"2"],
+                          ["key":"backspace","modifiers":["cmd"]],["keys":["cmd","backspace"]],["key":"return"],["key":"backspace","character":"a"],[:]] {
+    precondition(erased(bad) == nil)
+}
+precondition(GlideCursor.deletedCharacters(["type":"computer.hotkey","key":"backspace"]) == nil)
+precondition(!GlideCursor.permitsCommand(["type":"computer.press","key":"backspace"],outsideApp:false))
+precondition(GlideCursor.pastedText(["type":"computer.press","character":"\u{8}"]) == nil)
+var budget = DeleteBudget()
+precondition(budget.spend(10,at:0) && budget.spend(10,at:1) && budget.spend(10,at:2))
+precondition(!budget.spend(1,at:59) && budget.spend(10,at:60) && !budget.spend(1,at:60.5) && budget.spend(1,at:61))
 rejected(["type":"computer.click","button":"right"])
 func state(_ background:Bool, _ input:Bool, _ frame:Bool, device:Bool = true, channel:Bool = true) -> GlideControlState {
     GlideControlState.evaluate(sameDevice:device,channelOpen:channel,background:background,inputReady:input,freshFrame:frame)
