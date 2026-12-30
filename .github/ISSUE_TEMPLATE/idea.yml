@@ -1,0 +1,10 @@
+name: Idea or question / Idée ou question
+description: Suggest a feature or ask for help · Proposer une fonction ou demander de l’aide
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea or question · Votre idée ou question
+      description: Issues are public. Don’t share personal information. · Les Issues sont publiques. Ne partagez rien de personnel.
+    validations:
+      required: true

@@ -1,0 +1,35 @@
+name: Bug / Problème
+description: Something doesn’t work · Quelque chose ne marche pas
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or French is fine. **Issues are public**: don’t share your email, pairing or WireGuard files, signing files, or private screenshots.
+        En français ou en anglais. **Les Issues sont publiques** : ne partagez ni e-mail, ni fichier de jumelage, WireGuard ou signature, ni capture privée.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? · Que s’est-il passé ?
+      description: What you asked, what you expected and what Skydive did. · Votre demande, le résultat attendu et ce que Skydive a fait.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: iPhone and iOS version · iPhone et version d’iOS
+      placeholder: iPhone 14 Pro, iOS 27.0
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install it? · Comment l’avez-vous installé ?
+      options: [Xcode, IPA + signing tool · IPA + outil de signature]
+    validations:
+      required: true
+  - type: input
+    id: plan
+    attributes:
+      label: ChatGPT plan · Forfait ChatGPT
+      placeholder: Plus, Pro…

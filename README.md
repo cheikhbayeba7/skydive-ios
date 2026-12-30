@@ -9,7 +9,8 @@
   <a href="https://github.com/cheikhbayeba7/skydive-ios/stargazers"><img src="https://img.shields.io/github/stars/cheikhbayeba7/skydive-ios" alt="GitHub stars"></a>
   <br><br>
   <a href="README.fr.md">🇫🇷 Français</a> &nbsp; · &nbsp;
-  <a href="#build-for-iphone">Install</a> &nbsp; · &nbsp;
+  <a href="https://github.com/cheikhbayeba7/skydive-ios/releases">Download</a> &nbsp; · &nbsp;
+  <a href="#build-for-iphone">Build</a> &nbsp; · &nbsp;
   <a href="#first-session">First session</a> &nbsp; · &nbsp;
   <a href="#what-this-version-adds">Features</a> &nbsp; · &nbsp;
   <a href="#privacy-and-control">Privacy</a> &nbsp; · &nbsp;
@@ -55,6 +56,10 @@ Open **Settings → Usage & history**. Bars start at 100% and go down to 0%, lik
 The screenshot uses sample data. The Pro display is based on OpenAI’s documentation and hasn’t been checked with a real Pro account.
 
 <br clear="right">
+
+## Install the IPA
+
+Download the unsigned app from [Releases](https://github.com/cheikhbayeba7/skydive-ios/releases), then sign it with your own Apple account. A free account works. Follow the [installation guide](Docs/install-ipa.md).
 
 ## Build for iPhone
 
@@ -184,7 +189,7 @@ The glass test needs a Metal-capable Mac. These checks cover local behavior. Voi
 
 ## FAQ
 
-**Do I need a Mac?** Yes, to build and install the app. Not to use it afterwards.
+**Do I need a Mac?** To build the app, yes. With the IPA, you only need a signing tool, but preparing the iPhone was only tested with a Mac and Xcode. You don’t need a computer to use the app afterwards.
 
 **Does a free Apple account work?** Yes. Apple’s free signature expires after seven days, so you need to reinstall the app each week.
 
@@ -194,11 +199,11 @@ The glass test needs a Metal-capable Mac. These checks cover local behavior. Voi
 
 **Can it buy things or enter passwords?** Its instructions forbid it, but an AI can make mistakes. Watch what it does and stop the session if needed.
 
-**Is there a ready-to-install app?** Not yet. You need to build it from source.
+**Is there a ready-to-install app?** There’s an [unsigned IPA](Docs/install-ipa.md) that you sign yourself. It isn’t on the App Store.
 
 ## Contributing
 
-Bug fixes, translations and tests on other iPhones and plans are welcome as pull requests. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and never share pairing files, signing files or private screenshots.
+Bug fixes, translations and tests on other iPhones and plans are welcome. [Open an issue](https://github.com/cheikhbayeba7/skydive-ios/issues/new/choose) for a bug, an idea or a question, or send a pull request. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and never share pairing files, signing files or private screenshots.
 
 If Skydive is useful to you, a ⭐ helps other people find it.
 

@@ -4,7 +4,8 @@
   <strong>Parlez ou écrivez. Votre iPhone fait le reste.</strong>
   <br><br>
   <a href="README.md">🇬🇧 English</a> &nbsp; · &nbsp;
-  <a href="#installer">Installer</a> &nbsp; · &nbsp;
+  <a href="https://github.com/cheikhbayeba7/skydive-ios/releases">Télécharger</a> &nbsp; · &nbsp;
+  <a href="#compiler">Compiler</a> &nbsp; · &nbsp;
   <a href="#première-session">Première session</a> &nbsp; · &nbsp;
   <a href="#vie-privée-et-sécurité">Vie privée</a> &nbsp; · &nbsp;
   <a href="#questions-fréquentes">Questions</a>
@@ -50,7 +51,11 @@ La capture contient des données d’exemple. L’affichage Pro suit la document
 
 <br clear="right">
 
-## Installer
+## Installer l’IPA
+
+Téléchargez l’app non signée sur [la page des versions](https://github.com/cheikhbayeba7/skydive-ios/releases), puis signez-la avec votre compte Apple, même gratuit. Suivez [le guide d’installation](Docs/install-ipa.md#français).
+
+## Compiler
 
 Il vous faut un iPhone sous iOS 27 avec le mode développeur activé, un Mac avec Xcode 27 et un compte Apple, même gratuit. Installez aussi Git, Python 3, XcodeGen, ripgrep et Rust avec rustup.
 
@@ -92,7 +97,7 @@ Mettez la session en pause ou arrêtez-la depuis l’app à tout moment.
 
 ## Questions fréquentes
 
-**Faut-il un Mac ?** Oui, pour compiler et installer l’app. Pas pour l’utiliser ensuite.
+**Faut-il un Mac ?** Oui pour compiler. Avec l’IPA, il suffit d’un outil de signature, mais la préparation de l’iPhone n’a été testée qu’avec un Mac et Xcode. L’ordinateur n’est plus nécessaire ensuite.
 
 **Un compte Apple gratuit suffit-il ?** Oui. La signature gratuite expire au bout de sept jours : il faut alors réinstaller l’app.
 
@@ -100,11 +105,11 @@ Mettez la session en pause ou arrêtez-la depuis l’app à tout moment.
 
 **Puis-je garder un autre VPN ?** Pas en même temps. iOS n’en garde qu’un actif.
 
-**Existe-t-il une app prête à installer ?** Pas encore. Il faut la compiler.
+**Existe-t-il une app prête à installer ?** Il existe un [IPA non signé](Docs/install-ipa.md#français), à signer vous-même. L’app n’est pas sur l’App Store.
 
 ## Contribuer
 
-Les corrections, les traductions et les essais sur d’autres iPhone et forfaits sont bienvenus sous forme de pull request. Lisez d’abord [CONTRIBUTING.md](CONTRIBUTING.md), et ne partagez jamais de fichiers de jumelage ou de signature, ni de captures privées.
+Les corrections, les traductions et les essais sur d’autres iPhone et forfaits sont bienvenus. [Ouvrez une Issue](https://github.com/cheikhbayeba7/skydive-ios/issues/new/choose) pour un bug, une idée ou une question, ou envoyez une pull request. Lisez d’abord [CONTRIBUTING.md](CONTRIBUTING.md), et ne partagez jamais de fichiers de jumelage ou de signature, ni de captures privées.
 
 Si Skydive vous est utile, une ⭐ aide d’autres personnes à le trouver.
 
