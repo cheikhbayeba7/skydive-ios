@@ -1,45 +1,86 @@
 <div align="center">
-  <img src="Docs/Brand/skydive.webp" width="100%" alt="Skydive for iOS — Control your iPhone by voice">
+  <img src="Docs/Brand/skydive.webp" width="100%" alt="Skydive for iOS: control your iPhone by voice or text">
   <br><br>
-  <strong>iOS 27</strong> &nbsp; · &nbsp; Swift 6 &nbsp; · &nbsp; SwiftUI &nbsp; · &nbsp; Metal &nbsp; · &nbsp; WebRTC
+  <strong>Talk or type. Your iPhone does the rest.</strong>
   <br><br>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/code-Apache--2.0-blue" alt="Code license: Apache 2.0"></a>
+  <img src="https://img.shields.io/badge/iOS-27-black?logo=apple" alt="iOS 27">
+  <img src="https://img.shields.io/badge/Swift-6-orange?logo=swift&logoColor=white" alt="Swift 6">
+  <a href="https://github.com/cheikhbayeba7/skydive-ios/stargazers"><img src="https://img.shields.io/github/stars/cheikhbayeba7/skydive-ios" alt="GitHub stars"></a>
+  <br><br>
+  <a href="README.fr.md">🇫🇷 Français</a> &nbsp; · &nbsp;
+  <a href="#build-for-iphone">Install</a> &nbsp; · &nbsp;
   <a href="#first-session">First session</a> &nbsp; · &nbsp;
-  <a href="#build-for-iphone">Build for iPhone</a> &nbsp; · &nbsp;
+  <a href="#what-this-version-adds">Features</a> &nbsp; · &nbsp;
   <a href="#privacy-and-control">Privacy</a> &nbsp; · &nbsp;
-  <a href="#inside-the-app">Inside the app</a>
+  <a href="#faq">FAQ</a>
 </div>
 
 <br>
 
-## Version française
-
-Cette copie de [JuanQuenga/skydive-ios](https://github.com/JuanQuenga/skydive-ios) permet de parler ou d’écrire à Skydive pour piloter un iPhone sous iOS 27. Elle ajoute :
-
-- **Interface en français**, selon la langue de l’iPhone.
-- **WireGuard au lieu de l’extension VPN intégrée**, pour signer l’app avec un compte Apple gratuit. Voir [le guide WireGuard](Docs/wireguard.md).
-- **Demandes écrites** pendant une session, avec un bouton pour couper le micro.
-- **Mémoire entre les sessions**, gardée 30 jours sur l’iPhone, séparée par compte ChatGPT et effaçable dans **Réglages → Mémoire et préférences**.
-- **Instructions personnelles** et noms des apps installées, avec un interrupteur pour ne pas les partager.
-- **Saisie des accents, des emojis et des longs textes**, et touche Effacer limitée à quelques caractères.
-- **Accord avant l’envoi d’un message**, avec **Confirmer** et **Annuler** dans l’île dynamique. Sans réponse, rien n’est confirmé.
-
-> [!WARNING]
-> **Projet expérimental et non officiel**, sans lien avec OpenAI ni Apple. Pendant une session, l’écran et le micro sont envoyés à OpenAI. La mémoire et les noms d’apps le sont aussi, sauf si vous les désactivez. La mémoire peut contenir du texte vu à l’écran ou dicté.
->
-> La demande d’accord dépend de l’assistant : s’il ne la déclenche pas, l’app ne reconnaît pas seule un bouton « Envoyer ». L’envoi d’un vrai message n’a pas encore été testé. Surveillez les actions et évitez les achats, les mots de passe et les suppressions.
-
-La suite de cette page reprend la documentation d’origine, en anglais, adaptée à cette version.
-
----
-
 > **“Open Spotify and go to Your Library.”**<br>
-> **“Keep the music playing and open Calculator.”**
+> **“Write a note with tomorrow’s shopping list.”**<br>
+> **“Text myself: call the bank at 9.”** You tap **Confirm** before it’s sent.
 
-Skydive lets you talk to your iPhone across apps. It shares the screen and microphone with OpenAI, then translates the assistant’s commands into taps, swipes, typing, and Home presses. Once you’ve installed and paired the app, you can unplug the Mac.
+Skydive sees your iPhone’s screen, then taps, swipes and types across your apps to do what you ask. Once the app is installed and paired, you no longer need the Mac.
+
+This version builds on [JuanQuenga/skydive-ios](https://github.com/JuanQuenga/skydive-ios). It **works with a free Apple account**, remembers past sessions and asks before sending messages.
 
 > [!NOTE]
-> **Unofficial iOS client · v0.30.0 · Build 76**<br>
-> This independent project has no affiliation with or endorsement from OpenAI or Apple. It requires a ChatGPT account with Skydive access. The connection is experimental, and service changes can break sign-in or live sessions.
+> **Unofficial and experimental.** This project isn’t affiliated with OpenAI or Apple. You need a ChatGPT account with Skydive access, and OpenAI can change the service at any time. Check [OpenAI’s Skydive page](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac) for current plans and regions.
+
+## What this version adds
+
+| | |
+|---|---|
+| **Free Apple account** | Uses the WireGuard app instead of a VPN extension that needs a paid developer account. [How it works](Docs/wireguard.md) (in French) |
+| **Type or talk** | Send written requests during a session and mute the microphone when you can’t speak. |
+| **Memory** | Remembers past sessions for 30 days. Saved on the iPhone, separate for each ChatGPT account, and erasable at any time. |
+| **Knows your phone** | Knows which apps are installed and follows your personal instructions. You can turn off app name sharing. |
+| **Your approval before sending** | **Confirm** and **Cancel** appear in the Dynamic Island. With no answer, nothing is confirmed. |
+| **Any text** | Types accents, emoji, other scripts and long text. |
+| **Quota at a glance** | Shows how much Skydive time you have left. |
+| **French interface** | Follows the iPhone’s language. |
+
+## See what you have left
+
+<img src="Docs/Brand/usage-en.webp" width="300" align="right" alt="Usage screen with sample data: 75% of the Skydive trial left, about 45 of 60 minutes">
+
+Open **Settings → Usage & history**. Bars start at 100% and go down to 0%, like OpenAI’s own. They turn orange at 25% and red at 10%.
+
+- **Plus trial:** percentage left, plus an estimate of minutes left and used out of 60.
+- **Plans with a shared quota, such as Pro:** percentage only. OpenAI doesn’t report minutes for these plans, so the app doesn’t make them up.
+- **ChatGPT and Codex:** shown separately when their quota differs from Skydive’s.
+
+The screenshot uses sample data. The Pro display is based on OpenAI’s documentation and hasn’t been checked with a real Pro account.
+
+<br clear="right">
+
+## Build for iPhone
+
+Use a **physical iPhone running iOS 27** with Developer Mode enabled. On the Mac, select Xcode 27, prepare the phone in Xcode, and use any Apple development team. A free account works, but its signature expires after seven days.
+
+Install Git, Python 3, XcodeGen, ripgrep and Rust via rustup. Ensure both `cargo` and `rustup` are on your path.
+
+```sh
+git clone https://github.com/cheikhbayeba7/skydive-ios.git
+cd skydive-ios
+cp Config/Local.xcconfig.example Config/Local.xcconfig
+```
+
+Set your unique bundle ID and team ID in the ignored local configuration.
+
+```xcconfig
+PROBE_BUNDLE_ID = com.example.skydive
+PROBE_TEAM = YOUR_TEAM_ID
+```
+
+```sh
+bash Scripts/build-macos.sh
+open CellUseDemo.xcodeproj
+```
+
+The [build script](Scripts/build-macos.sh) fetches the pinned dependencies, builds the Rust bridge, generates the Xcode project, compiles an unsigned device build, and runs the Swift package tests. Select the **CellUseDemo** scheme and your iPhone in Xcode. Choose **Product → Run** to sign and install **Skydive**.
 
 ## First session
 
@@ -68,32 +109,6 @@ To turn it off, open WireGuard and switch off the Skydive tunnel. Reconnect your
 
 </details>
 
-## Build for iPhone
-
-Use a **physical iPhone running iOS 27** with Developer Mode enabled. On the Mac, select Xcode 27, prepare the phone in Xcode, and use any Apple development team. A free account works, but its signature expires after seven days.
-
-Install Git, Python 3, XcodeGen, ripgrep and Rust via rustup. Ensure both `cargo` and `rustup` are on your path.
-
-```sh
-git clone https://github.com/cheikhbayeba7/skydive-ios.git
-cd skydive-ios
-cp Config/Local.xcconfig.example Config/Local.xcconfig
-```
-
-Set your unique bundle ID and team ID in the ignored local configuration.
-
-```xcconfig
-PROBE_BUNDLE_ID = com.example.skydive
-PROBE_TEAM = YOUR_TEAM_ID
-```
-
-```sh
-bash Scripts/build-macos.sh
-open CellUseDemo.xcodeproj
-```
-
-The [build script](Scripts/build-macos.sh) fetches the pinned dependencies, builds the Rust bridge, generates the Xcode project, compiles an unsigned device build, and runs the Swift package tests. Select the **CellUseDemo** scheme and your iPhone in Xcode. Choose **Product → Run** to sign and install **Skydive**.
-
 ## Opening apps
 
 Try “Open Spotify”, “Open Clock” or “Open Apple Maps”. Skydive keeps one app-service connection per paired session and handles launches alongside screenshot capture. It doesn’t terminate running apps or pass arguments. If the app service is unavailable, Skydive can still use Home or Search. Check the destination since a successful request doesn’t guarantee the app came to the front.
@@ -109,7 +124,9 @@ For a fixed alarm routine, create a shortcut called **Skydive Alarms** in Apple 
 
 - **Your controls** · Use **Settings → Ask before sharing next time** to restore the confirmation. Sign out in Settings to remove the saved ChatGPT session.
 - **Your data** · The local report records timings, command categories and outcomes. It excludes screenshots, audio, transcripts, typed text and coordinates. Session memory is stored separately and can contain what you asked and what appeared on screen. Skydive keeps the latest 20 reports on this iPhone, including start dates and build numbers. Use **Settings → Usage & history → Delete history** to clear them.
-- **Your usage** · **Settings → Usage & history** shows available account limits and estimates the change during a session. Rounding, delayed updates and other activity can affect the estimate.
+- **Your usage** · **Settings → Usage & history** shows the Skydive quota left and estimates what each session used. Rounding, delayed updates and other activity can affect the estimate.
+- **Your approval** · The assistant decides when to ask for approval. If it doesn’t ask, the app can’t recognize a Send button by itself. Start with messages that don’t matter.
+- **Your memory** · Memory and app names are sent to OpenAI during a session unless you turn them off in **Settings → Memory & preferences**.
 - **Your safety** · A delivered tap can still hit the wrong target. Supervise actions, silence sensitive notifications and pause before opening private screens. Avoid purchases, passwords and destructive actions.
 
 ### Starting with the Action Button
@@ -165,12 +182,32 @@ The glass test needs a Metal-capable Mac. These checks cover local behavior. Voi
 
 </details>
 
+## FAQ
+
+**Do I need a Mac?** Yes, to build and install the app. Not to use it afterwards.
+
+**Does a free Apple account work?** Yes. Apple’s free signature expires after seven days, so you need to reinstall the app each week.
+
+**Which iPhone do I need?** One running iOS 27. This version was tested on an iPhone 14 Pro.
+
+**Can I use another VPN at the same time?** No. iOS keeps one VPN active, and Skydive needs its own WireGuard tunnel to control the phone.
+
+**Can it buy things or enter passwords?** Its instructions forbid it, but an AI can make mistakes. Watch what it does and stop the session if needed.
+
+**Is there a ready-to-install app?** Not yet. You need to build it from source.
+
+## Contributing
+
+Bug fixes, translations and tests on other iPhones and plans are welcome as pull requests. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and never share pairing files, signing files or private screenshots.
+
+If Skydive is useful to you, a ⭐ helps other people find it.
+
 ## Future features
 
 **Optional spoken replies** · Skydive could use Grok text-to-speech to read replies aloud while you’re using another app. Only the reply text would go to Grok. Skydive would keep handling microphone input and phone control, and you could still read each reply in your inbox.
 
 ## Credits
 
-Built on [cell-use](https://github.com/Raynan00/cell-use/tree/61871a1df2ffe9850c13b599318b6c4e4292daee), [DeviceHub](https://github.com/JaviSoto/device-hub-ios), [idevice](https://github.com/jkcoxson/idevice) and [WebRTC](https://github.com/stasel/WebRTC). The live connection follows [Freefall’s protocol notes](https://github.com/colonelpanic8/freefall/blob/main/docs/protocol.md).
+Based on [Skydive for iOS](https://github.com/JuanQuenga/skydive-ios) by Juan Quenga. Also built on [cell-use](https://github.com/Raynan00/cell-use/tree/61871a1df2ffe9850c13b599318b6c4e4292daee), [DeviceHub](https://github.com/JaviSoto/device-hub-ios), [idevice](https://github.com/jkcoxson/idevice) and [WebRTC](https://github.com/stasel/WebRTC). The live connection follows [Freefall’s protocol notes](https://github.com/colonelpanic8/freefall/blob/main/docs/protocol.md), and session memory also draws on [Ripcord](https://github.com/INotSleep/ripcord).
 
 The Skydive artwork comes from the ChatGPT Mac app. This project is independent of OpenAI. See [LICENSE](LICENSE), [NOTICE](NOTICE) and [third-party notices](THIRD_PARTY_NOTICES.md) for attribution.

@@ -210,6 +210,17 @@ let usage = try JSONDecoder().decode(AccountUsage.self,from:Data(raw.replacingOc
 precondition(usage.changes(since:baseline).first?.points == 2)
 let reset = try JSONDecoder().decode(AccountUsage.self,from:Data(raw.replacingOccurrences(of:"12345",with:"56789").utf8))
 precondition(usage.changes(since:reset).isEmpty)
+// Quota propre à Skydive : il reste 59 %, et il n'est pas confondu avec celui de ChatGPT.
+func quota(_ json: String) throws -> AccountUsage { try JSONDecoder().decode(AccountUsage.self,from:Data(json.utf8)) }
+let trial = try quota(#"{"plan_type":"plus","rate_limit":{"primary_window":{"is_trial":true,"limit_window_seconds":604800,"reset_at":900000,"used_percent":41,"will_reset":false},"secondary_window":null}}"#)
+precondition(trial.windows[0].remainingPercent == 59 && trial.plan == "Plus" && trial.isSeparate(from:nil))
+precondition(trial.windows[0].trialMinutes! == (25,35))
+let over = try quota(#"{"rate_limit":{"limit_reached":false,"primary_window":{"is_trial":true,"limit_window_seconds":604800,"reset_at":900000,"used_percent":99}},"rate_limit_upsell":{"banner_type":"plus_rate_limit_reached","reset_at":900000}}"#)
+precondition(over.windows[0].remainingPercent == 0 && over.windows[0].trialMinutes!.left == 0)
+let paid = try quota(#"{"plan_type":"pro","rate_limit":{"primary_window":{"limit_window_seconds":604800,"reset_at":900000,"used_percent":10}}}"#)
+precondition(paid.windows[0].trialMinutes == nil && !paid.isSeparate(from:paid) && !paid.isSeparate(from:nil) && paid.isSeparate(from:usage))
+let own = try quota(#"{"rate_limit":null,"skydive_rate_limit":{"primary_window":{"limit_window_seconds":604800,"reset_at":900000,"used_percent":100}}}"#)
+precondition(own.windows[0].remainingPercent == 0 && own.isSeparate(from:paid))
 var swipeCursor = GlideCursor(width:720,height:1500)
 _ = try swipeCursor.decode(["type":"computer.move","x":36.0,"y":150.0])
 _ = try swipeCursor.contact(["type":"computer.drag"])

@@ -479,6 +479,7 @@ private struct RunDetails: View {
     let diagnostics: GlideDiagnostics
     let account: GlideAccount
     @State private var usage: AccountUsage?
+    @State private var chatUsage: AccountUsage?
     @State private var loading = true
     @State private var measuring = true
     @State private var history: [GlideReport] = []
@@ -492,23 +493,33 @@ private struct RunDetails: View {
     @Environment(\.dismiss) private var dismiss
     @State private var failed = false
 
+    private func loadUsage() async {
+        async let skydive = account.usage()
+        async let chat = account.usage(chat:true)
+        (usage,chatUsage) = await (skydive,chat)
+    }
+
     var body: some View {
         NavigationStack {
             List {
                 if account.signedIn {
-                    Section("Account usage") {
+                    Section {
                         if let usage {
-                            ForEach(usage.windows.indices,id:\.self) { i in
-                                let window = usage.windows[i]
-                                VStack(alignment:.leading,spacing:5) {
-                                    LabeledContent(tr(window.label),value:window.remaining + " " + tr("left"))
-                                    ProgressView(value:100-window.used_percent,total:100)
-                                    Text(tr("Resets") + " " + Date(timeIntervalSince1970:Double(window.reset_at)).formatted(date:.abbreviated,time:.shortened))
-                                        .font(.caption).foregroundStyle(.secondary)
-                                }
-                            }
+                            if let plan = usage.plan { LabeledContent("Plan",value:plan) }
+                            ForEach(usage.windows.indices,id:\.self) { UsageBar(window:usage.windows[$0]) }
                         } else if loading { ProgressView() }
                         else { Text("Account limits unavailable. Pull down to retry.") }
+                    } header: { Text("Skydive usage") }
+                    footer: {
+                        if let usage, !loading {
+                            Text(usage.isSeparate(from:chatUsage) || chatUsage == nil ? "The bar starts full and goes down as you use Skydive."
+                                 : "With your plan, Skydive uses the same allowance as ChatGPT and Codex. The bar goes down as you use it.")
+                        }
+                    }
+                    if let chatUsage, usage?.isSeparate(from:chatUsage) != false {
+                        Section("ChatGPT and Codex usage") {
+                            ForEach(chatUsage.windows.indices,id:\.self) { UsageBar(window:chatUsage.windows[$0]) }
+                        }
                     }
                 }
                 if history.indices.contains(selected) {
@@ -638,15 +649,33 @@ private struct RunDetails: View {
             .navigationTitle("Usage & history")
             .task {
                 history = diagnostics.history()
-                usage = await account.usage()
+                await loadUsage()
                 loading = false
                 await diagnostics.waitForUsage()
                 history = diagnostics.history()
                 measuring = false
             }
-            .refreshable { usage = await account.usage() }
+            .refreshable { await loadUsage() }
             .toolbar { Button("Done") { dismiss() } }
         }
+    }
+}
+
+/// Ce qu'il reste : pleine au départ, vide quand le quota est épuisé.
+private struct UsageBar: View {
+    let window: AccountUsage.Window
+    private var low: Color? { window.remainingPercent <= 10 ? .red : window.remainingPercent <= 25 ? .orange : nil }
+    var body: some View {
+        VStack(alignment:.leading,spacing:5) {
+            LabeledContent(tr(window.is_trial == true ? "Free trial" : window.label),value:window.remaining + " " + tr("left"))
+            ProgressView(value:window.remainingPercent,total:100).tint(low)
+            if let minutes = window.trialMinutes {
+                Text(String(format:tr("About %d min left of 60 · %d min used"),minutes.left,minutes.used)).font(.subheadline)
+            }
+            Text(tr(window.will_reset == false ? "Doesn’t renew. Period ends" : "Resets") + " "
+                 + Date(timeIntervalSince1970:Double(window.reset_at)).formatted(date:.abbreviated,time:.shortened))
+                .font(.caption).foregroundStyle(.secondary)
+        }.accessibilityElement(children:.combine)
     }
 }
 

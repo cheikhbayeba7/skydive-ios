@@ -484,3 +484,11 @@
 "Skydive couldn’t ask for your approval. Nothing was confirmed." = "Skydive n’a pas pu demander votre accord. Rien n’a été confirmé.";
 "The screen changed. Nothing was confirmed." = "L’écran a changé. Rien n’a été confirmé.";
 "This area stays blocked because nothing was confirmed. Type a new request to unblock it." = "Cette zone reste bloquée, car rien n’a été confirmé. Écrivez une nouvelle demande pour la débloquer.";
+"Plan" = "Forfait";
+"Skydive usage" = "Utilisation de Skydive";
+"ChatGPT and Codex usage" = "Utilisation de ChatGPT et Codex";
+"Free trial" = "Essai gratuit";
+"Doesn’t renew. Period ends" = "Ne se recharge pas. Fin de la période :";
+"The bar starts full and goes down as you use Skydive." = "La barre part de 100 % et descend quand vous utilisez Skydive.";
+"With your plan, Skydive uses the same allowance as ChatGPT and Codex. The bar goes down as you use it." = "Avec votre forfait, Skydive utilise le même quota que ChatGPT et Codex. La barre descend à mesure que vous l’utilisez.";
+"About %d min left of 60 · %d min used" = "Environ %d min sur 60 · %d utilisées";

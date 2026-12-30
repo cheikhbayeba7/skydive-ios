@@ -222,9 +222,10 @@ struct SessionVault {
               self.session?.access == old.access else { throw GlideError("Couldn’t renew your sign-in. Try again.") }
         try save(result,access:access,accountID:old.accountID,previous:old)
     }
-    func usage() async -> AccountUsage? {
+    /// Quota de Skydive par défaut. `chat` lit celui de ChatGPT et Codex.
+    func usage(chat: Bool = false) async -> AccountUsage? {
         guard let current = session else { return nil }
-        var request = URLRequest(url:URL(string:"https://chatgpt.com/backend-api/wham/usage")!,
+        var request = URLRequest(url:URL(string:"https://chatgpt.com/backend-api/wham/usage" + (chat ? "" : "?source=skydive"))!,
                                  cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:6)
         request.setValue("Bearer " + current.access,forHTTPHeaderField:"Authorization")
         request.setValue(current.accountID,forHTTPHeaderField:"ChatGPT-Account-Id")

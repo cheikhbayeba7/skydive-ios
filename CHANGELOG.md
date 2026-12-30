@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased (this fork)
+
+- Skydive quota shown separately from ChatGPT and Codex, as a bar that goes down,
+  with estimated minutes for the 60-minute trial.
+- Session memory (30 days), personal instructions, installed app names and typed requests.
+- Approval buttons in the Dynamic Island before messages are sent.
+- WireGuard connection for free Apple accounts, French interface, Unicode and long text input.
+
 ## 0.1.0-alpha.2
 
 - Optional `CellUseTunnel` SwiftPM product with an embedded packet-tunnel provider
